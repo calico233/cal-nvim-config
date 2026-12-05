@@ -1,3 +1,4 @@
+-- 准则是 normal mode 下有原生按键尽量用原生，insert mode 下随便改
 -- Keymaps are automatically loaded on the VeryLazy event
 -- Default keymaps that are always set: https://github.com/LazyVim/LazyVim/blob/main/lua/lazyvim/config/keymaps.lua
 -- Add any additional keymaps here
@@ -90,17 +91,18 @@ vim.keymap.set("i", "<M-S-Down>", function()
 	vim.fn.cursor(vim.fn.line("."), col)
 end, { desc = "向下复制一行" }) -- shift + alt + down
 
-local function close_nvim_tab()
-	local count = #vim.fn.getbufinfo({ buflisted = 1 }) -- 获取当前buffer数量
-	if count == 1 then
-		pcall(vim.cmd, "write")
-		vim.cmd("q!")
-	else
-		pcall(vim.cmd, "write")
-		vim.cmd("bdelete!")
-	end
-end
-vim.keymap.set("i", "<C-w>", close_nvim_tab, { desc = "关闭当前 buffer" })
+-- vscode like:
+-- local function close_nvim_tab()
+-- 	   local count = #vim.fn.getbufinfo({ buflisted = 1 }) -- 获取当前buffer数量
+-- 	   if count == 1 then
+-- 	   	   pcall(vim.cmd, "write")
+-- 	   	   vim.cmd("q!")
+-- 	   else
+-- 	   	   pcall(vim.cmd, "write")
+-- 	   	   vim.cmd("bdelete!")
+-- 	   end
+-- end
+-- vim.keymap.set("i", "<C-w>", close_nvim_tab, { desc = "关闭当前 buffer" })
 
 vim.keymap.set("i", "<S-Tab>", "<C-o><<", { desc = "向左缩进一个tab" })
 
@@ -195,9 +197,14 @@ vim.keymap.set("i", "<C-End>", "<C-o>m`<C-End>", { desc = "回到文件结尾" }
 -- 	vim.cmd("normal! f" .. whatIsTheNext)
 -- end, { desc = "接着行内后前查找" })
 
-vim.keymap.set("i", "<C-j>", function()
-	require("flash").jump()
-end, { desc = "jump" })
+-- vim.keymap.set("i", "<C-j>", function()
+-- 	require("flash").jump()
+-- end, { desc = "jump" })
+
+vim.keymap.set("i", "jk", function()
+	vim.cmd("stopinsert")
+end, { desc = "进入normal模式" })
+
 
 -- insert end
 
@@ -253,16 +260,20 @@ vim.keymap.set("v", "<C-d>", function()
 end, { desc = "添加下一个匹配光标" })
 
 vim.keymap.set("v", "<C-S-D>", function()
+	local mc = require("multicursor-nvim")
 	mc.matchAddCursor(-1)
 end, { desc = "添加上一个匹配光标" })
 
-vim.keymap.set("v", "<C-o>", function()
-	vim.api.nvim_input("an")
-end, { desc = "增量选中" })
-
-vim.keymap.set("v", "<C-i>", function()
-	vim.api.nvim_input("in")
-end, { desc = "增量选中" })
+-- vim.keymap.set("v", "<C-o>", function()
+-- 	vim.api.nvim_input("an")
+-- end, { desc = "增量选中" })
+--
+-- vim.keymap.set("v", "<C-i>", function()
+-- 	vim.api.nvim_input("in")
+-- end, { desc = "增量选中" })
+-- 这里 treesitter 有，默认 an 增量选中，in 减少选中
+-- an: add node
+-- in: inner node
 
 local function format_table(text)
 	if not text or #text == 0 then
@@ -516,6 +527,8 @@ vim.keymap.set("v", "s", function()
 	)
 
 	-- TODO: 周围插入括号之后，选中的位置变了，我希望他不变，这在多次插入括号的时候有用
+
+	vim.cmd("normal! \27")
 end, { desc = "包围 or 删除周围括号" })
 
 vim.keymap.set("v", "p", '"_xP', { desc = "覆盖粘贴" })
@@ -523,6 +536,42 @@ vim.keymap.set("v", "p", '"_xP', { desc = "覆盖粘贴" })
 vim.keymap.set("v", "$", function()
 	vim.fn.cursor(vim.fn.line("."), vim.fn.col("$") - 1)
 end, { desc = "选中到结尾，不包含换行符" })
+
+vim.keymap.set(
+	"v",
+	"<S-BS>",
+	'"_x',
+	{ desc = "shift+v后shift没有来得及松开，想按 <BS> 结果并没有删除，兼容一下" }
+) -- 这个要不要无所谓，因为并不常规
+
+vim.keymap.set(
+	"v",
+	"J",
+	"j",
+	{ desc = "shift+v后shift没有来得及松开，想按 j 结果变成 J 了，兼容一下" }
+) -- 这个要不要无所谓，因为并不常规
+
+vim.keymap.set("v", "<leader>jk", "<Esc>", { desc = "进入normal模式" })
+
+vim.keymap.set("v", "y", function()
+	if vim.fn.mode() == "V" then
+		local pos = vim.fn.getcurpos() -- 保存活动端位置
+		vim.cmd("normal! y") -- 执行复制
+		vim.fn.setpos(".", pos) -- 恢复光标
+	else
+		vim.cmd("normal! y") -- 其他可视模式保持默认
+	end
+end, { desc = "复制" })
+
+vim.keymap.set("v", "d", '"_x', { desc = "删除（不是剪切！）" })
+
+vim.keymap.set("v", "{", function()
+	vim.cmd("normal! k{j")
+end, { desc = "跳到上一个段落的开头" })
+
+vim.keymap.set("v", "}", function()
+	vim.cmd("normal! j}k")
+end, { desc = "跳到下一个段落的开头" })
 
 -- visual end
 
@@ -612,19 +661,19 @@ vim.keymap.set("n", "<C-b>", "<Cmd>NvimTreeToggle<CR>", { desc = "切换目录�
 
 vim.keymap.set("n", "<leader>yz", "<cmd>Yazi<cr>", { desc = "Open yazi at the current file" }) -- yazi
 
-vim.keymap.set("n", "<C-PageDown>", "<Cmd>BufferLineCycleNext<CR>", { desc = "下一个 buffer" })
-
-vim.keymap.set("n", "<C-PageUp>", "<Cmd>BufferLineCyclePrev<CR>", { desc = "上一个 buffer" })
+-- vim.keymap.set("n", "<C-PageDown>", "<Cmd>BufferLineCycleNext<CR>", { desc = "下一个 buffer" })
+--
+-- vim.keymap.set("n", "<C-PageUp>", "<Cmd>BufferLineCyclePrev<CR>", { desc = "上一个 buffer" })
 
 vim.keymap.set("n", "<C-`>", "<Cmd>ToggleTerm<CR>", { desc = "切换终端" })
 
 vim.keymap.set("n", "<leader>bp", "<Cmd>BufferLinePick<CR>", { desc = "挑选buffer" }) -- buffer pick
 
-vim.keymap.set("n", "<leader>bc", "<Cmd>write<CR><Cmd>bdelete<CR>", { desc = "关闭当前buffer" }) -- buffer close
+-- vim.keymap.set("n", "<leader>bc", "<Cmd>write<CR><Cmd>bdelete<CR>", { desc = "关闭当前buffer" }) -- buffer close
 
-vim.keymap.set("n", "<A-Left>", "<C-o>", { desc = "回到上一次光标所处位置" })
-
-vim.keymap.set("n", "<A-Right>", "<C-i>", { desc = "回到下一次光标所处位置" })
+-- vim.keymap.set("n", "<A-Left>", "<C-o>", { desc = "回到上一次光标所处位置" })
+--
+-- vim.keymap.set("n", "<A-Right>", "<C-i>", { desc = "回到下一次光标所处位置" })
 
 vim.keymap.set("n", "gd", ":FzfLua lsp_definitions<CR>", { desc = "跳转到定义" })
 
@@ -632,31 +681,31 @@ vim.keymap.set("n", "gd", ":FzfLua lsp_definitions<CR>", { desc = "跳转到定�
 
 vim.keymap.set("n", "<leader>ff", ":FzfLua grep_curbuf<CR>", { desc = "在当前文件模糊查找" })
 
-vim.keymap.set("n", "<C-Right>", function()
-	local currentLine = vim.fn.line(".") -- 获得当前行数
-	local view = vim.fn.winsaveview() -- 保存当前视图，最后要恢复视图
-	vim.cmd("normal! w") -- 执行normal模式下的w
-	local nextLine = vim.fn.line(".") -- 获得当前光标所在行数
-	vim.fn.winrestview(view) -- 恢复原来视图
-	if currentLine == nextLine then
-		vim.cmd("normal! w")
-	else
-		vim.fn.cursor(currentLine, vim.fn.col("$")) -- 设置光标位置
-	end
-end, { desc = "向右移动一个单词, 不跨行" })
-
-vim.keymap.set("n", "<C-Left>", function()
-	local currentLine = vim.fn.line(".") -- 获得当前行数
-	local view = vim.fn.winsaveview() -- 保存当前视图，最后要恢复视图
-	vim.cmd("normal! b") -- 执行normal模式下的w
-	local nextLine = vim.fn.line(".") -- 获得当前光标所在行数
-	vim.fn.winrestview(view) -- 恢复原来视图
-	if currentLine == nextLine then
-		vim.cmd("normal! b")
-	else
-		vim.fn.cursor(currentLine, vim.fn.col("^")) -- 设置光标位置
-	end
-end, { desc = "向左移动一个单词, 不跨行" })
+-- vim.keymap.set("n", "<C-Right>", function()
+-- 	local currentLine = vim.fn.line(".") -- 获得当前行数
+-- 	local view = vim.fn.winsaveview() -- 保存当前视图，最后要恢复视图
+-- 	vim.cmd("normal! w") -- 执行normal模式下的w
+-- 	local nextLine = vim.fn.line(".") -- 获得当前光标所在行数
+-- 	vim.fn.winrestview(view) -- 恢复原来视图
+-- 	if currentLine == nextLine then
+-- 		vim.cmd("normal! w")
+-- 	else
+-- 		vim.fn.cursor(currentLine, vim.fn.col("$")) -- 设置光标位置
+-- 	end
+-- end, { desc = "向右移动一个单词, 不跨行" })
+--
+-- vim.keymap.set("n", "<C-Left>", function()
+-- 	local currentLine = vim.fn.line(".") -- 获得当前行数
+-- 	local view = vim.fn.winsaveview() -- 保存当前视图，最后要恢复视图
+-- 	vim.cmd("normal! b") -- 执行normal模式下的w
+-- 	local nextLine = vim.fn.line(".") -- 获得当前光标所在行数
+-- 	vim.fn.winrestview(view) -- 恢复原来视图
+-- 	if currentLine == nextLine then
+-- 		vim.cmd("normal! b")
+-- 	else
+-- 		vim.fn.cursor(currentLine, vim.fn.col("^")) -- 设置光标位置
+-- 	end
+-- end, { desc = "向左移动一个单词, 不跨行" })
 
 -- vim.keymap.set("n", "<leader>du", function()
 -- 	local dapui = require("dapui")
@@ -765,6 +814,7 @@ vim.keymap.set("n", "<leader>ctb", function()
 		if i == 2 then
 			row[#row + 1] = "|"
 			for j = 1, m, 1 do
+				j = j
 				row[#row + 1] = " --- |"
 			end
 			res[#res + 1] = table.concat(row)
@@ -773,6 +823,7 @@ vim.keymap.set("n", "<leader>ctb", function()
 
 		row[#row + 1] = "|"
 		for j = 1, m, 1 do
+			j = j
 			row[#row + 1] = "     |"
 		end
 		res[#res + 1] = table.concat(row)
@@ -887,20 +938,85 @@ vim.keymap.set("n", "<leader>img", function()
 	)
 end, { desc = "插入图片" })
 
-vim.keymap.set("n", "L", function()
-	local view = vim.fn.winsaveview() -- 保存当前视图，最后要恢复视图
-	vim.cmd("normal! o") -- 执行normal模式下的o
-	vim.fn.winrestview(view) -- 恢复原来视图
-end, { desc = "向下开辟空行" })
+-- vim.keymap.set("n", "L", function()
+-- 	local view = vim.fn.winsaveview() -- 保存当前视图，最后要恢复视图
+-- 	vim.cmd("normal! o") -- 执行normal模式下的o
+-- 	vim.fn.winrestview(view) -- 恢复原来视图
+-- end, { desc = "向下开辟空行" }) -- 有原生按键: ]<Space>
+--
+-- vim.keymap.set("n", "H", function()
+-- 	local current_line = vim.fn.line(".")
+-- 	local current_col = vim.fn.col(".")
+-- 	local view = vim.fn.winsaveview() -- 保存当前视图，最后要恢复视图
+-- 	vim.cmd("normal! O") -- 执行normal模式下的o
+-- 	vim.fn.winrestview(view) -- 恢复原来视图
+-- 	vim.fn.cursor(current_line + 1, current_col)
+-- end, { desc = "向上开辟新行" }) -- 有原生按键: [<Space>
 
-vim.keymap.set("n", "H", function()
-	local current_line = vim.fn.line(".")
-	local current_col = vim.fn.col(".")
-	local view = vim.fn.winsaveview() -- 保存当前视图，最后要恢复视图
-	vim.cmd("normal! O") -- 执行normal模式下的o
-	vim.fn.winrestview(view) -- 恢复原来视图
-	vim.fn.cursor(current_line + 1, current_col)
-end, { desc = "向上开辟新行" })
+vim.keymap.set("n", "<leader>al", "ggVG", { desc = "全选" })
+
+-- 最常用的：跳到上/下一个 "块" -> Alt+[  and  Alt+]
+--           跳到上/下一个函数 -> [f  and  ]f
+--           跳到上/下一个 class -> [c  and ]c
+
+-- vim.keymap.set("n", "<M-[>", function()
+--     require("nvim-treesitter-textobjects.move").goto_previous_start("@local.scope", "locals")
+-- end, { desc = "跳到上一个 '块' 的开头" }) -- Alt + [
+--
+-- vim.keymap.set("n", "<M-]>", function()
+-- 	require("nvim-treesitter-textobjects.move").goto_next_start("@local.scope", "locals")
+-- end, { desc = "跳到下一个 '块' 的开头" })
+
+vim.keymap.set("n", "[[", function()
+	require("nvim-treesitter-textobjects.move").goto_previous_start(
+		{ "@loop.outer", "@conditional.outer" },
+		"textobjects"
+	)
+end, { desc = "跳到上一个 条件/循环 的开头" })
+
+vim.keymap.set("n", "]]", function()
+	require("nvim-treesitter-textobjects.move").goto_next_start({ "@loop.outer", "@conditional.outer" }, "textobjects")
+end, { desc = "跳到下一个 条件/循环 的开头" })
+
+vim.keymap.set("n", "[f", function()
+	require("nvim-treesitter-textobjects.move").goto_previous_start("@function.outer", "textobjects")
+end, { desc = "跳到上一个函数开头" })
+
+vim.keymap.set("n", "]f", function()
+	require("nvim-treesitter-textobjects.move").goto_next_start("@function.outer", "textobjects")
+end, { desc = "跳到下一个函数开头" })
+
+vim.keymap.set("n", "[c", function()
+	require("nvim-treesitter-textobjects.move").goto_previous_start("@class.outer", "textobjects")
+end, { desc = "跳到上一个类的开头" })
+
+vim.keymap.set("n", "[c", function()
+	require("nvim-treesitter-textobjects.move").goto_next_start("@class.outer", "textobjects")
+end, { desc = "跳到下一个类的开头" })
+
+vim.keymap.set("n", "0", "^", { desc = "回到开头非空处" })
+
+vim.keymap.set("n", "{", function ()
+	vim.cmd("normal! k{") -- 执行normal模式下的 k{j
+    local line = vim.fn.line(".")
+    if line == 1 then
+        return
+    end
+    vim.cmd("normal! j")
+end, { desc = "跳到上一个段落的开头" })
+
+vim.keymap.set("n", "}", function ()
+	vim.cmd("normal! j}") -- 执行normal模式下的 k{j
+    local line = vim.fn.line(".")
+    if line == vim.fn.line("$") then
+        vim.cmd("normal! 0") -- 不加这一句的话，在最后一行光标莫名跑到行末尾
+        return
+    end
+    vim.cmd("normal! k")
+end, { desc = "跳到下一个段落的结尾" })
+
+vim.keymap.set("n", '"', '<Esc>', { desc = 'normal mode 下直接按"会触发神秘卡死bug，这里避免一下' })
+
 -- normal end
 
 ----------------------------------------------------------------命令模式----------------------------------------------------------------
@@ -913,6 +1029,13 @@ vim.keymap.set("c", "<C-BS>", "<C-w>", { desc = "向左删除一个单词" })
 
 vim.keymap.set("c", "<C-v>", "<C-r>+", { desc = "粘贴" })
 
+vim.keymap.set(
+	"c",
+	"<Esc>",
+	"<C-c>",
+	{ desc = "配合 blink.lua 实现第一次 Esc 收起菜单、第二次 Esc 取消命令行" }
+)
+
 -- commandline end
 
 ----------------------------------------------------------------终端模式----------------------------------------------------------------
@@ -924,5 +1047,7 @@ vim.keymap.set("t", "<Esc>", "<C-\\><C-n>", { desc = "terminal to normal" })
 vim.keymap.set("t", "<C-b>", "<Cmd>NvimTreeToggle<CR>", { desc = "切换目录树" })
 
 -- vim.keymap.set("t", "<C-BS>", "") -- 暂时还没办法实现向前删除一个单词
+
+-- terminal end
 
 ----------------------------------------------------------------可视块模式----------------------------------------------------------------

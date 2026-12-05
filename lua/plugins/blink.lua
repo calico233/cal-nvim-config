@@ -21,48 +21,49 @@ return {
 
 		-- ... 其他配置 ...
 		cmdline = {
+
 			keymap = {
 				preset = "none",
-
-				-- Tab: 弹出菜单并向后选择（不插入文本）
-				["<Tab>"] = { "show", "select_next", "fallback" },
-				-- Shift+Tab: 弹出菜单并向前选择
-				["<S-Tab>"] = { "show", "select_prev", "fallback" },
 
 				-- 上下键控制菜单移动
 				["<Up>"] = { "select_prev", "fallback" },
 				["<Down>"] = { "select_next", "fallback" },
 
-				-- Enter: 第一次相当于 <C-y>（select_and_accept），
-				-- 菜单关闭后再按 Enter 落到 fallback 执行命令
-				["<CR>"] = { "select_and_accept", "fallback" },
+				-- Ctrl+k, Ctrl+j 也可以控制上下移动
+				["<C-k>"] = { "select_prev", "fallback" },
+				["<C-j>"] = { "select_next", "fallback" },
 
-				["<C-e>"] = { "cancel", "fallback" },
+				-- Tab 键选中, Esc 取消补全显示
+				["<Tab>"] = { "select_and_accept", "fallback" },
+
+				-- 若想实现"第一次 Esc 收起菜单、第二次 Esc 取消命令行"，需要同时设置
+				-- vim.keymap.set("c", "<Esc>", "<C-c>")，让 blink 的 fallback 拿到 <C-c>。
+				["<Esc>"] = { "cancel", "fallback" },
 			},
+
 			completion = {
 				-- 选择时只高亮预览，不自动插入文本
 				list = { selection = { preselect = false, auto_insert = false } },
 				-- 可选：用 ghost text 显示预览
 				ghost_text = { enabled = true },
-				menu = { auto_show = false },
+				menu = { auto_show = true },
 			},
 		},
 
 		keymap = {
 			preset = "none",
 
-			-- Tab: 弹出菜单并向后选择（不插入文本）
-			["<Tab>"] = { "select_next", "fallback" },
-			-- Shift+Tab: 弹出菜单并向前选择
-			["<S-Tab>"] = { "select_prev", "fallback" },
-
 			-- 上下键控制菜单移动
 			["<Up>"] = { "select_prev", "fallback" },
 			["<Down>"] = { "select_next", "fallback" },
 
-			-- Enter: 第一次相当于 <C-y>（select_and_accept），
-			-- 菜单关闭后再按 Enter 落到 fallback 执行命令
-			["<CR>"] = { "select_and_accept", "fallback" },
+			-- Ctrl+k, Ctrl+j 也可以控制上下移动
+			["<C-k>"] = { "select_prev", "fallback" },
+			["<C-j>"] = { "select_next", "fallback" },
+
+			-- Tab 键选中, Esc 取消补全显示
+			["<Tab>"] = { "select_and_accept", "fallback" },
+			-- ["<Esc>"] = { "cancel", "fallback" },
 			["<C-e>"] = { "cancel", "fallback" },
 		},
 

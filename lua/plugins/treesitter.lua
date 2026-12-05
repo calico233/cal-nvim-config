@@ -5,7 +5,7 @@ return {
     build = ":TSUpdate",
     config = function()
         -- main 分支的 API 变了，不再使用 configs.setup
-        require("nvim-treesitter").setup()
+        require("nvim-treesitter").setup({ })
 
         -- 手动安装你需要的解析器
         require("nvim-treesitter").install({ "cpp", "lua" })

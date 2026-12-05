@@ -37,7 +37,7 @@ vim.opt.termguicolors = true -- 启用真彩色
 -- vim.opt.background = "dark" -- 背景纯黑色
 
 vim.opt.wrap = false -- 软换行
-vim.opt.linebreak = false -- 智能换行，比如说一个单词不会被软换行拆成两部分
+vim.opt.linebreak = false -- 智能换行，比如说一个单词不会被软换行拆成两部分，我不是很喜欢这个，所以关了
 
 -- 滚动与窗口
 -- 最右边为默认值

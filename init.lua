@@ -35,9 +35,15 @@ if vim.g.neovide then
 	-- 字体
 	-- vim.o.guifont = "CaskaydiaCove Nerd Font:h14"
 	-- 光标动画
-	vim.g.neovide_cursor_animation_length = 0.1
-	vim.g.neovide_cursor_trail_size = 1.0
+
+	-- vim.g.neovide_cursor_animation_length = 0.1
+	-- vim.g.neovide_cursor_trail_size = 1.0
+	-- vim.g.neovide_cursor_short_animation_length = 0.02
+
+	vim.g.neovide_cursor_animation_length = 0.05
+	vim.g.neovide_cursor_trail_size = 0.5
 	vim.g.neovide_cursor_short_animation_length = 0.02
+
 	-- 窗口透明度
 	vim.g.neovide_opacity = 0.85
 	-- vim.g.neovide_opacity = 1
