@@ -58,7 +58,11 @@ return {
 			severity_sort = true, -- 按错误严重程度排序
 		})
 
+		vim.lsp.config("rust_analyzer", {
+		})
+
 		vim.lsp.enable("lua_ls")
 		vim.lsp.enable("clangd")
+		vim.lsp.enable("rust_analyzer")
 	end,
 }

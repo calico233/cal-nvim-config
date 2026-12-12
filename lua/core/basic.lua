@@ -28,7 +28,7 @@ vim.opt.numberwidth = 4 -- 行号列宽度
 vim.opt.cursorline = true -- 高亮当前行
 -- vim.opt.signcolumn = "yes" -- 标志列显示(git状态，诊断信息)
 vim.opt.showmode = false -- 命令行是否显示模式(INSERT等)
--- vim.opt.showtabline = 1 -- 标签页栏显示方式
+vim.opt.showtabline = 1 -- 标签页栏显示方式
 -- vim.opt.cmdheight = 1 -- 命令行区域高度，自动的就行
 vim.opt.wrap = false -- 长行是否折行显示
 vim.opt.list = false -- 显示不可见字符, 比如tab显示为>
@@ -42,9 +42,16 @@ vim.opt.linebreak = false -- 智能换行，比如说一个单词不会被软换
 -- 滚动与窗口
 -- 最右边为默认值
 -- scrolloff	光标距离上下边缘保留的最小行数	8
+vim.opt.scrolloff = 8 -- 界面 auto 滚动，使光标处于基本中间位置
+
 -- sidescrolloff	光标距离左右边缘保留的最小列数	8
+vim.opt.sidescrolloff = 8
+
 -- splitbelow	水平分割在当前窗口下方打开	true
+vim.opt.splitbelow = true
+
 -- splitright	垂直分割在当前窗口右侧打开	true
+vim.opt.splitright = true
 
 -- 交互与性能
 vim.opt.mouse = "a" -- 启用鼠标支持, "a"表示所有模式
@@ -58,9 +65,22 @@ vim.opt.clipboard = "unnamedplus" -- 与系统剪切板同步
 -- hidden	切换缓冲区时保留未保存的修改	true
 -- wildmenu	命令行补全时显示候选菜单	true
 
-vim.api.nvim_set_hl(0, "Cursor", { fg = "#FFC0CB", bg = "#FFC0CB" }) -- 普通模式：粉色
-vim.api.nvim_set_hl(0, "iCursor", { fg = "#FFC0CB", bg = "#FFC0CB" }) -- 插入模式：粉色
-vim.api.nvim_set_hl(0, "vCursor", { fg = "#FFC0CB", bg = "#FFC0CB" }) -- 可视模式：粉色
-vim.opt.guicursor = "n-v-c:block-Cursor,i:block-iCursor,v:block-vCursor"
+-- vim.api.nvim_set_hl(0, "Cursor", { fg = "#FFC0CB", bg = "#FFC0CB" }) -- 普通模式：粉色
+-- vim.api.nvim_set_hl(0, "iCursor", { fg = "#FFC0CB", bg = "#FFC0CB" }) -- 插入模式：粉色
+-- vim.api.nvim_set_hl(0, "vCursor", { fg = "#FFC0CB", bg = "#FFC0CB" }) -- 可视模式：粉色
+-- vim.opt.guicursor = "n-v-c:block-Cursor,i:block-iCursor,v:block-vCursor"
 
+-- 定义保存逻辑
+local function auto_save()
+	-- 仅当缓冲区可修改、非只读、已修改且有文件名时才保存
+	if vim.bo.modifiable and not vim.bo.readonly and vim.bo.modified and vim.api.nvim_buf_get_name(0) ~= "" then
+		-- 使用 silent! 抑制可能的错误信息，update 仅在缓冲区有改动时写入
+		vim.cmd("silent! update")
+	end
+end
 
+-- 监听 InsertLeave 事件（从插入模式返回普通模式）
+vim.api.nvim_create_autocmd("InsertLeave", {
+	callback = auto_save,
+	desc = "自动保存：进入普通模式时保存非只读文件",
+})

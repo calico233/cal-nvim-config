@@ -24,18 +24,20 @@ vim.opt.guicursor = "n-v-c-sm:block-Cursor,i-ci-ve:ver25-Cursor,r-cr-o:block-Cur
 -- i-ci-ve:ver25：插入模式(i)、自动补全插入模式(ci)、可视独占模式(ve) 使用 25%宽度的竖线。
 -- r-cr-o:block：替换模式(r)、命令行替换(cr)、操作符待定(o) 使用方块。
 
-vim.o.guifont = "CaskaydiaCove Nerd Font:h13:b"
+-- vim.o.guifont = "Maple Mono NF CN ExtraBold"
 
--- vim.o.guifont = "ComicShannsMono Nerd Font:h14:b"
 
 -- 只在 Neovide 里生效
 if vim.g.neovide then
 	-- 打开默认全屏
 	-- vim.g.neovide_fullscreen = true
-	-- 字体
-	-- vim.o.guifont = "CaskaydiaCove Nerd Font:h14"
-	-- 光标动画
 
+    -- 字体
+    vim.o.guifont = "Maple Mono NF CN ExtraBold"
+
+	-- vim.o.guifont = "CaskaydiaCove Nerd Font:h14"
+
+    -- 光标动画
 	-- vim.g.neovide_cursor_animation_length = 0.1
 	-- vim.g.neovide_cursor_trail_size = 1.0
 	-- vim.g.neovide_cursor_short_animation_length = 0.02
@@ -46,7 +48,6 @@ if vim.g.neovide then
 
 	-- 窗口透明度
 	vim.g.neovide_opacity = 0.85
-	-- vim.g.neovide_opacity = 1
 
 	-- 缩放（用 Ctrl+= / Ctrl+- 调整）
 	vim.g.neovide_scale_factor = 1.2

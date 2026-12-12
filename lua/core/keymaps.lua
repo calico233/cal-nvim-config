@@ -205,7 +205,6 @@ vim.keymap.set("i", "jk", function()
 	vim.cmd("stopinsert")
 end, { desc = "进入normal模式" })
 
-
 -- insert end
 
 ----------------------------------------------------------------可视模式----------------------------------------------------------------
@@ -526,12 +525,37 @@ vim.keymap.set("v", "s", function()
 		{ res }
 	)
 
-	-- TODO: 周围插入括号之后，选中的位置变了，我希望他不变，这在多次插入括号的时候有用
-
 	vim.cmd("normal! \27")
 end, { desc = "包围 or 删除周围括号" })
 
-vim.keymap.set("v", "p", '"_xP', { desc = "覆盖粘贴" })
+vim.keymap.set("v", "p", function()
+	-- 1. 获得选中位置
+	local pos_start = vim.fn.getpos("v")[3]
+	local pos_end = vim.fn.getpos(".")[3]
+	local s = math.min(pos_start, pos_end)
+
+	-- 2. 删除
+	vim.cmd('normal! "_x')
+
+	-- 3. 插入
+	local line = vim.fn.line(".")
+	local out = vim.system({ "wl-paste", "--no-newline" }, { text = false }):wait() -- 同步函数，text = false 可以读取二进制内容
+	if out.code ~= 0 then
+		print("获取剪切板内容失败")
+		return
+	end
+    local line_str = out.stdout
+
+    -- function vim.api.nvim_buf_set_text(buf, start_row, start_col, end_row, end_col, text) end
+	vim.api.nvim_buf_set_text(
+		0, -- buffer number
+		line - 1, -- 起始行
+		s - 1, -- 起始列
+		line - 1, -- 结束行
+		s - 1, -- 结束列
+		{ line_str }
+	)
+end, { desc = "覆盖粘贴" })
 
 vim.keymap.set("v", "$", function()
 	vim.fn.cursor(vim.fn.line("."), vim.fn.col("$") - 1)
@@ -566,12 +590,50 @@ end, { desc = "复制" })
 vim.keymap.set("v", "d", '"_x', { desc = "删除（不是剪切！）" })
 
 vim.keymap.set("v", "{", function()
-	vim.cmd("normal! k{j")
+	vim.cmd("normal! k{") -- 执行normal模式下的 k{j
+	local line = vim.fn.line(".")
+	if line == 1 then
+		return
+	end
+	vim.cmd("normal! j")
 end, { desc = "跳到上一个段落的开头" })
 
 vim.keymap.set("v", "}", function()
-	vim.cmd("normal! j}k")
-end, { desc = "跳到下一个段落的开头" })
+	vim.cmd("normal! j}") -- 执行normal模式下的 k{j
+	local line = vim.fn.line(".")
+	if line == vim.fn.line("$") then
+		vim.cmd("normal! 0") -- 不加这一句的话，在最后一行光标莫名跑到行末尾
+		return
+	end
+	vim.cmd("normal! k")
+end, { desc = "跳到下一个段落的结尾" })
+
+vim.keymap.set("v", "[[", function()
+	require("nvim-treesitter-textobjects.move").goto_previous_start(
+		{ "@loop.outer", "@conditional.outer" },
+		"textobjects"
+	)
+end, { desc = "跳到上一个 条件/循环 的开头" })
+
+vim.keymap.set("v", "]]", function()
+	require("nvim-treesitter-textobjects.move").goto_next_start({ "@loop.outer", "@conditional.outer" }, "textobjects")
+end, { desc = "跳到下一个 条件/循环 的开头" })
+
+vim.keymap.set("v", "[f", function()
+	require("nvim-treesitter-textobjects.move").goto_previous_start("@function.outer", "textobjects")
+end, { desc = "跳到上一个函数开头" })
+
+vim.keymap.set("v", "]f", function()
+	require("nvim-treesitter-textobjects.move").goto_next_start("@function.outer", "textobjects")
+end, { desc = "跳到下一个函数开头" })
+
+vim.keymap.set("v", "[c", function()
+	require("nvim-treesitter-textobjects.move").goto_previous_start("@class.outer", "textobjects")
+end, { desc = "跳到上一个类的开头" })
+
+vim.keymap.set("v", "]c", function()
+	require("nvim-treesitter-textobjects.move").goto_next_start("@class.outer", "textobjects")
+end, { desc = "跳到下一个类的开头" })
 
 -- visual end
 
@@ -747,14 +809,14 @@ vim.keymap.set("n", "<leader>dl", "<Cmd>lua vim.diagnostic.setloclist()<CR>", { 
 
 vim.keymap.set(
 	"n",
-	"<leader>]",
+	"]w", -- wrong
 	"<Cmd>lua vim.diagnostic.jump({count = 1, float = false})<CR>",
 	{ desc = "去到下一个警告/报错" }
 )
 
 vim.keymap.set(
 	"n",
-	"<leader>[",
+	"[w", -- wrong
 	"<Cmd>lua vim.diagnostic.jump({count = -1, float = false})<CR>",
 	{ desc = "去到上一个警告/报错" }
 )
@@ -766,10 +828,6 @@ vim.keymap.set("n", "<leader>kmp", "<Cmd>FzfLua keymaps<CR>", { desc = "预览�
 vim.keymap.set("n", "<leader>lps", "<Cmd>LivePreview start<CR>", { desc = "打开预览" })
 
 vim.keymap.set("n", "<leader>lpc", "<Cmd>LivePreview close<CR>", { desc = "关闭预览" })
-
-vim.keymap.set("n", "<leader>bl", "<Cmd>BufferLineCycleNext<CR>", { desc = "下一个buffer" })
-
-vim.keymap.set("n", "<leader>bh", "<Cmd>BufferLineCyclePrev<CR>", { desc = "上一个buffer" })
 
 vim.keymap.set("n", "<M-J>", function()
 	local col = vim.fn.col(".")
@@ -790,7 +848,7 @@ vim.keymap.set("n", "<C-h>", "<Cmd>BufferLineCyclePrev<CR>", { desc = "上一个
 
 vim.keymap.set("n", "<C-l>", "<Cmd>BufferLineCycleNext<CR>", { desc = "下一个buffer" })
 
-vim.keymap.set("n", "<leader>rt", function()
+vim.keymap.set("n", "<leader>rot", function()
 	local api = require("nvim-tree.api")
 	local node = api.tree.get_node_under_cursor()
 	-- print(node.name)
@@ -990,32 +1048,46 @@ vim.keymap.set("n", "[c", function()
 	require("nvim-treesitter-textobjects.move").goto_previous_start("@class.outer", "textobjects")
 end, { desc = "跳到上一个类的开头" })
 
-vim.keymap.set("n", "[c", function()
+vim.keymap.set("n", "]c", function()
 	require("nvim-treesitter-textobjects.move").goto_next_start("@class.outer", "textobjects")
 end, { desc = "跳到下一个类的开头" })
 
 vim.keymap.set("n", "0", "^", { desc = "回到开头非空处" })
 
-vim.keymap.set("n", "{", function ()
+vim.keymap.set("n", "{", function()
 	vim.cmd("normal! k{") -- 执行normal模式下的 k{j
-    local line = vim.fn.line(".")
-    if line == 1 then
-        return
-    end
-    vim.cmd("normal! j")
+	local line = vim.fn.line(".")
+	if line == 1 then
+		return
+	end
+	vim.cmd("normal! j")
 end, { desc = "跳到上一个段落的开头" })
 
-vim.keymap.set("n", "}", function ()
+vim.keymap.set("n", "}", function()
 	vim.cmd("normal! j}") -- 执行normal模式下的 k{j
-    local line = vim.fn.line(".")
-    if line == vim.fn.line("$") then
-        vim.cmd("normal! 0") -- 不加这一句的话，在最后一行光标莫名跑到行末尾
-        return
-    end
-    vim.cmd("normal! k")
+	local line = vim.fn.line(".")
+	if line == vim.fn.line("$") then
+		vim.cmd("normal! 0") -- 不加这一句的话，在最后一行光标莫名跑到行末尾
+		return
+	end
+	vim.cmd("normal! k")
 end, { desc = "跳到下一个段落的结尾" })
 
-vim.keymap.set("n", '"', '<Esc>', { desc = 'normal mode 下直接按"会触发神秘卡死bug，这里避免一下' })
+vim.keymap.set("n", '"', "<Esc>", { desc = 'normal mode 下直接按"会触发神秘卡死bug，这里避免一下' })
+
+vim.keymap.set("n", "^", "0", { desc = "回到行开头" })
+
+vim.keymap.set("n", "<S-CR>", "<Esc>", { desc = "防误触" })
+
+vim.keymap.set("n", "<leader>fl", ":FzfLua lines<CR>", { desc = "在已打开的所有 buffer 里模糊匹配" })
+
+vim.keymap.set("n", "<leader>fman", ":FzfLua manpages<CR>", { desc = "模糊搜索所有 man 手册" })
+
+-- vim.keymap.set("n", "d", '"_d', { desc = "删除（不污染剪切板）"})
+
+vim.keymap.set("n", "<leader>jl", "<Cmd>Jumps<CR>", { desc = "jump list" })
+
+vim.keymap.set("n", "<leader>bl", "<Cmd>Buffers<CR>", { desc = "buffer list" })
 
 -- normal end
 
@@ -1042,6 +1114,8 @@ vim.keymap.set(
 
 vim.keymap.set("t", "<C-`>", "<Cmd>ToggleTerm<CR>", { desc = "切换终端" })
 
+vim.keymap.set("t", "jk", "<C-\\><C-n>", { desc = "terminal to normal" })
+
 vim.keymap.set("t", "<Esc>", "<C-\\><C-n>", { desc = "terminal to normal" })
 
 vim.keymap.set("t", "<C-b>", "<Cmd>NvimTreeToggle<CR>", { desc = "切换目录树" })
@@ -1051,3 +1125,5 @@ vim.keymap.set("t", "<C-b>", "<Cmd>NvimTreeToggle<CR>", { desc = "切换目录�
 -- terminal end
 
 ----------------------------------------------------------------可视块模式----------------------------------------------------------------
+
+-- 滚木
