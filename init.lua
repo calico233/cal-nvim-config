@@ -24,7 +24,7 @@ vim.opt.guicursor = "n-v-c-sm:block-Cursor,i-ci-ve:ver25-Cursor,r-cr-o:block-Cur
 -- i-ci-ve:ver25：插入模式(i)、自动补全插入模式(ci)、可视独占模式(ve) 使用 25%宽度的竖线。
 -- r-cr-o:block：替换模式(r)、命令行替换(cr)、操作符待定(o) 使用方块。
 
--- vim.o.guifont = "Maple Mono NF CN ExtraBold"
+vim.o.guifont = "Maple Mono NF CN ExtraBold"
 
 
 -- 只在 Neovide 里生效
