@@ -91,7 +91,7 @@ vim.keymap.set("i", "<M-S-Down>", function()
 	vim.fn.cursor(vim.fn.line("."), col)
 end, { desc = "向下复制一行" }) -- shift + alt + down
 
--- vscode like:
+-- vscode like: ctrl+w 关闭一个标签页
 -- local function close_nvim_tab()
 -- 	   local count = #vim.fn.getbufinfo({ buflisted = 1 }) -- 获取当前buffer数量
 -- 	   if count == 1 then
@@ -165,7 +165,7 @@ vim.keymap.set("i", "<C-`>", "<Cmd>ToggleTerm<CR>", { desc = "打开终端" })
 
 -- vim.keymap.set("i", "<C-b>", "<Cmd>NvimTreeToggle<CR>", { desc = "切换目录树" })
 
-vim.keymap.set("i", "<C-o>", "<C-o>viw", { desc = "开始增量选中" })
+-- vim.keymap.set("i", "<C-o>", "<C-o>viw", { desc = "开始增量选中" }) 在 normal mode 下使用 an 增量选中 in 减少选中
 
 vim.keymap.set("i", "<C-m>", "<CR>", { desc = "修复一个莫名其妙的bug" })
 
@@ -241,9 +241,9 @@ vim.keymap.set("v", "<C-/>", "gc", { remap = true, desc = "注释选中行" })
 
 vim.keymap.set("v", "<C-v>", '"_c<C-r>+', { desc = "删掉选中内容并进行粘贴" })
 
-vim.keymap.set("v", "<A-Down>", ":m '>+1<CR>gv=gv", { desc = "下移选中行" })
+vim.keymap.set("v", "<A-j>", ":m '>+1<CR>gv=gv", { desc = "下移选中行" })
 
-vim.keymap.set("v", "<A-Up>", ":m '<-2<CR>gv=gv", { desc = "上移选中行" })
+vim.keymap.set("v", "<A-k>", ":m '<-2<CR>gv=gv", { desc = "上移选中行" })
 
 vim.keymap.set("v", "<C-S-Up>", "5k", { desc = "向上选中5行" })
 
@@ -528,6 +528,26 @@ vim.keymap.set("v", "s", function()
 	vim.cmd("normal! \27")
 end, { desc = "包围 or 删除周围括号" })
 
+local function newline_below()
+	local current_line = vim.fn.line(".") -- 获取当前行号（1-based）
+	-- 在当前行之后（索引为 current_line）插入一行空字符串
+	vim.api.nvim_buf_set_lines(0, current_line, current_line, false, { "" })
+end
+
+local function newline_up()
+	local current_line = vim.fn.line(".") -- 获取当前行号（1-based）
+	-- 在当前行之前（索引为 current_line）插入一行空字符串
+	vim.api.nvim_buf_set_lines(0, current_line - 1, current_line - 1, false, { "" })
+end
+
+local function get_content_from_clipboard()
+	local out = vim.system({ "wl-paste", "--no-newline" }, { text = false }):wait() -- 同步函数，text = false 可以读取二进制内容
+	if out.code ~= 0 then
+		return nil
+	end
+    return out.stdout
+end
+
 vim.keymap.set("v", "p", function()
 	-- 1. 获得选中位置
 	local pos_start = vim.fn.getpos("v")[3]
@@ -535,24 +555,36 @@ vim.keymap.set("v", "p", function()
 	local s = math.min(pos_start, pos_end)
 
 	-- 2. 删除
+	-- 判断是否包含最后换行符
+	local current_mode = vim.fn.mode()
+	if pos_end == vim.fn.col("$") or current_mode == "V" then
+		if current_mode == "V" then
+			s = 1
+        end
+		newline_below()
+	end
 	vim.cmd('normal! "_x')
 
-	-- 3. 插入
-	local line = vim.fn.line(".")
-	local out = vim.system({ "wl-paste", "--no-newline" }, { text = false }):wait() -- 同步函数，text = false 可以读取二进制内容
-	if out.code ~= 0 then
-		print("获取剪切板内容失败")
-		return
+	-- 3. 获取
+	-- 报错提示说最后一个字符不允许是 "\n" 我也不知道为什么...
+	   local line_str = get_content_from_clipboard()
+	   if not line_str then
+	       print("获取剪切板内容失败")
+	       return
+	   end
+	if line_str and line_str:sub(-1) == "\n" then
+		line_str = line_str:sub(1, #line_str - 1)
 	end
-    local line_str = out.stdout
 
-    -- function vim.api.nvim_buf_set_text(buf, start_row, start_col, end_row, end_col, text) end
+	-- 4. 插入
+	-- function vim.api.nvim_buf_set_text(buf, start_row, start_col, end_row, end_col, text) end
+	local line = vim.fn.line(".")
 	vim.api.nvim_buf_set_text(
 		0, -- buffer number
 		line - 1, -- 起始行
 		s - 1, -- 起始列
 		line - 1, -- 结束行
-		s - 1, -- 结束列
+		s - 1,
 		{ line_str }
 	)
 end, { desc = "覆盖粘贴" })
@@ -603,7 +635,7 @@ vim.keymap.set("v", "}", function()
 	local line = vim.fn.line(".")
 	if line == vim.fn.line("$") then
 		vim.cmd("normal! 0") -- 不加这一句的话，在最后一行光标莫名跑到行末尾
-		return
+        return
 	end
 	vim.cmd("normal! k")
 end, { desc = "跳到下一个段落的结尾" })
@@ -715,7 +747,7 @@ vim.keymap.set("n", "<F12>", function()
 end, { desc = "单步跳出, 类似于finish" })
 
 -- means debug close
-vim.keymap.set("n", "<leader>dc", function() -- debug close
+vim.keymap.set("n", "<leader>dq", function() -- debug close
 	require("dap").terminate()
 end, { desc = "退出调试" })
 
@@ -844,9 +876,9 @@ vim.keymap.set(
 	{ desc = "格式化文档" }
 )
 
-vim.keymap.set("n", "<C-h>", "<Cmd>BufferLineCyclePrev<CR>", { desc = "上一个buffer" })
+vim.keymap.set("n", "<M-h>", "<Cmd>BufferLineCyclePrev<CR>", { desc = "上一个buffer" })
 
-vim.keymap.set("n", "<C-l>", "<Cmd>BufferLineCycleNext<CR>", { desc = "下一个buffer" })
+vim.keymap.set("n", "<M-l>", "<Cmd>BufferLineCycleNext<CR>", { desc = "下一个buffer" })
 
 vim.keymap.set("n", "<leader>rot", function()
 	local api = require("nvim-tree.api")
@@ -917,17 +949,11 @@ vim.keymap.set("n", "<leader>img", function()
 	end
 
 	-- 获取剪切板内容
-	local out = vim.system({ "wl-paste", "--no-newline" }, { text = false }):wait() -- 同步函数，text = false 可以读取二进制内容
-	-- for key, value in pairs(img) do
-	--     print(key, value)
-	-- end
-
-	if out.code ~= 0 then
-		print("获取剪切板内容失败")
-		return
-	end
-
-	local img_content = out.stdout
+	local img_content = get_content_from_clipboard()
+    if not img_content then
+        print("获取剪切板内容失败")
+        return
+    end
 
 	-- 检查是否为图片内容
 	local function detect_image_type(img)
@@ -1089,6 +1115,36 @@ vim.keymap.set("n", "<leader>jl", "<Cmd>Jumps<CR>", { desc = "jump list" })
 
 vim.keymap.set("n", "<leader>bl", "<Cmd>Buffers<CR>", { desc = "buffer list" })
 
+local function get_cur_file_absolute_path()
+    return vim.fn.expand("%:p") -- 源文件绝对路径
+end
+
+vim.keymap.set("n", "<leader>fcp", function ()
+    local ab_path = get_cur_file_absolute_path()
+    if not ab_path then
+        print("[No Name] 文件，路径不存在")
+    end
+    vim.fn.setreg("+", ab_path)
+end, { desc = "复制当前文件的绝对路径到剪贴板(file copy)" })
+
+local function get_cur_dir_absolute_path() 
+	local dir_path = vim.fn.expand("%:p:h")
+    return dir_path;
+end
+
+vim.keymap.set("n", "<leader>dcp", function ()
+    local dir_path = get_cur_dir_absolute_path()
+    -- fuck dir_path do not change the dir_path
+    if not dir_path then
+        print("[No Name] 文件，路径不存在")
+        return
+    end
+    vim.fn.setreg("+", dir_path)
+end, { desc = "复制当前文件所处目录的绝对路径到剪贴板(dir copy)" })
+
+vim.keymap.set("n", "<A-k>", ":m .-2<CR>==", { desc = "上移当前行" })
+
+vim.keymap.set("n", "<A-j>", ":m .+1<CR>==", { desc = "下移当前行" })
 -- normal end
 
 ----------------------------------------------------------------命令模式----------------------------------------------------------------
